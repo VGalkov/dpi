@@ -20,7 +20,7 @@ public final class Main {
     private static final Logger logger = LoggerFactory.getLogger(Main.class);
 
     // ✅ Lock для синхронизации доступа к файлам dump.xml / dump_old.xml / dumpByCert.xml
-    public static final Object DUMP_FILE_LOCK = new Object();
+    // public static final Object DUMP_FILE_LOCK = new Object();
 
     private static volatile DnsServer dnsServer;
     private static volatile HttpProxyServer proxyServer;

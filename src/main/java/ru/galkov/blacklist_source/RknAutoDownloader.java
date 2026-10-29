@@ -5,7 +5,6 @@ import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 import ru.galkov.AppConfig;
-import ru.galkov.Main;
 
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -182,7 +181,7 @@ public final class RknAutoDownloader {
     }
 
     public void rotateDumpFiles() throws IOException {
-        synchronized (Main.DUMP_FILE_LOCK) {
+     //   synchronized (Main.DUMP_FILE_LOCK) {
             if (!Files.isRegularFile(outputFilePath))
                 throw new IOException("Cannot rotate: " + outputFilePath.getFileName() + " does not exist");
 
@@ -208,7 +207,7 @@ public final class RknAutoDownloader {
             logger.info("Moved {} -> {}", outputFilePath.getFileName(), dumpFilePath.getFileName());
 
             logger.info("Dump files rotation completed successfully");
-        }
+      //  }
     }
 
     private void requestAndSaveDumpWithRetry() throws Exception {

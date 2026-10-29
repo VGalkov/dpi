@@ -2,7 +2,6 @@ package ru.galkov.util;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import ru.galkov.Main;
 import ru.galkov.blacklist_source.BlacklistSource;
 import ru.galkov.blacklist_source.RknBlacklistSource;
 
@@ -224,10 +223,10 @@ public final class BlacklistLoader implements AutoCloseable {
             long startedAt = System.currentTimeMillis();
             try {
                 if (source instanceof RknBlacklistSource) {
-                    synchronized (Main.DUMP_FILE_LOCK) {
+                    //synchronized (Main.DUMP_FILE_LOCK) {
                         List<BlacklistRule> rules = source.loadRules();
                         return new SourceResult(source, rules, elapsedMillis(startedAt), null);
-                    }
+                    //}
                 } else {
                     List<BlacklistRule> rules = source.loadRules();
                     return new SourceResult(source, rules, elapsedMillis(startedAt), null);
