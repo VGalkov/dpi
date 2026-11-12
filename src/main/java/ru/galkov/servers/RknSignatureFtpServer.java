@@ -51,7 +51,7 @@ public final class RknSignatureFtpServer {
         this.port = parsePositiveInt(getConfig().get("blacklist.rkn.remote.ftp.port"), 2121);
 
         String saveDirStr = getConfig().get("blacklist.rkn.remote.ftp.save-dir");
-        if (saveDirStr == null || saveDirStr.isBlank()) {
+        if (saveDirStr.isBlank()) {
             throw new IllegalArgumentException("blacklist.rkn.remote.ftp.save-dir не задан");
         }
         this.saveDirectory = Paths.get(saveDirStr);
@@ -60,9 +60,7 @@ public final class RknSignatureFtpServer {
         this.allowedFileName2 = getConfig().get("blacklist.rkn.remote.ftp.allowed-file2");
         this.username = getConfig().get("blacklist.rkn.remote.ftp.username");
         this.password = getConfig().get("blacklist.rkn.remote.ftp.password");
-
-        String ip = getConfig().get("blacklist.rkn.remote.ftp.allowed-ip");
-        this.allowedIp = (ip != null) ? ip.trim() : "";
+        this.allowedIp = getConfig().get("blacklist.rkn.remote.ftp.allowed-ip").trim();
 
         try {
             Files.createDirectories(saveDirectory);
@@ -89,9 +87,8 @@ public final class RknSignatureFtpServer {
     public void stop() {
         if (!running.compareAndSet(true, false)) return;
         try {
-            if (serverSocket != null && !serverSocket.isClosed()) {
+            if (serverSocket != null && !serverSocket.isClosed())
                 serverSocket.close();
-            }
         } catch (IOException e) {
             logger.error("Ошибка закрытия серверного сокета", e);
         }
@@ -133,15 +130,13 @@ public final class RknSignatureFtpServer {
                     new Thread(() -> handleClient(clientSocket),
                             "RKN-FTP-Client-" + clientSocket.getPort()).start();
                 } catch (IOException e) {
-                    if (running.get()) {
+                    if (running.get())
                         logger.debug("Ошибка accept: {}", e.getMessage());
-                    }
                 }
             }
         } catch (IOException e) {
-            if (running.get()) {
+            if (running.get())
                 logger.error("Критическая ошибка FTP сервера: {}", e.getMessage(), e);
-            }
         } finally {
             running.set(false);
         }
@@ -200,9 +195,7 @@ public final class RknSignatureFtpServer {
 
                         // Удаление BOM и trim
                         command = sanitizeCommand(command);
-
                         logger.debug("[{}] Получена команда: {}", clientIp, command);
-
                         String[] parts = command.split(" ", 2);
                         String cmd = parts[0].toUpperCase();
 
@@ -351,9 +344,8 @@ public final class RknSignatureFtpServer {
                     }
                 } finally {
                     // ✅ Гарантированное закрытие dataServerSocket
-                    if (dataServerSocket != null && !dataServerSocket.isClosed()) {
+                    if (dataServerSocket != null && !dataServerSocket.isClosed())
                         try { dataServerSocket.close(); } catch (IOException ignored) {}
-                    }
                 }
 
             } catch (IOException e) {
@@ -371,13 +363,11 @@ public final class RknSignatureFtpServer {
                                  String fileName, String clientIp) {
         logger.debug("[{}] STOR: имя файла={}", clientIp, fileName);
 
-        // ✅ Защита от path traversal
         if (fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
             writer.println("553 Invalid file name");
             logger.warn("Path traversal попытка: {} от {}", fileName, clientIp);
             return;
         }
-        //if (!fileName.equals("request.xml.sig") && !fileName.equals("request.xml")) {
         if (!allowedFileName1.equals(fileName) && !allowedFileName2.equals(fileName)) {
             logger.debug("[{}] Отправлен: 553 File name not allowed (разрешён: {} {})", clientIp, allowedFileName1, allowedFileName2);
             writer.println("553 File name not allowed. Only " + allowedFileName1 + "or" + allowedFileName2 + " is accepted");
@@ -398,8 +388,6 @@ public final class RknSignatureFtpServer {
         try (Socket dataSocket = dataServerSocket.accept()) {
             dataSocket.setSoTimeout(DATA_TIMEOUT);
             logger.debug("[{}] Data-соединение установлено: remote={}", clientIp, dataSocket.getRemoteSocketAddress());
-
-            // ✅ Исправлено: toAbsolutePath() ДО normalize()
             Path outputPath = saveDirectory.resolve(fileName).toAbsolutePath().normalize();
             Path saveDirAbsolute = saveDirectory.toAbsolutePath().normalize();
 

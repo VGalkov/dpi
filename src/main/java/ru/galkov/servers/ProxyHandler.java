@@ -65,9 +65,7 @@ public class ProxyHandler implements Runnable {
             PushbackInputStream in = new PushbackInputStream(clientSocket.getInputStream(), 5);
             OutputStream out = clientSocket.getOutputStream();
             int firstByte = in.read();
-            if (firstByte == -1) {
-                return;
-            }
+            if (firstByte == -1) return;
             in.unread(firstByte);
 
             if (transparentMode && firstByte == 22) {
@@ -77,13 +75,8 @@ public class ProxyHandler implements Runnable {
 
             String firstLine = ProxyHandlerHelper.readLine(in, maxHeaderBytes);
             if (leased()) return;
-            if (firstLine == null || firstLine.isEmpty()) {
-                return;
-            }
-
-            if (logger.isTraceEnabled()) {
-                logger.trace("{} -> {}", clientIp, firstLine);
-            }
+            if (firstLine == null || firstLine.isEmpty()) return;
+            if (logger.isTraceEnabled()) logger.trace("{} -> {}", clientIp, firstLine);
 
             StringTokenizer t = new StringTokenizer(firstLine);
             if (!t.hasMoreTokens()) {
@@ -165,11 +158,9 @@ public class ProxyHandler implements Runnable {
             remote.connect(new InetSocketAddress(sni, 443), connectTimeout);
 
             if (leased()) return;
-
             remote.setSoTimeout(remoteReadTimeout);
             remote.setTcpNoDelay(true);
             clientSocket.setTcpNoDelay(true);
-
             remote.getOutputStream().write(hello);
             remote.getOutputStream().flush();
 
@@ -296,7 +287,8 @@ public class ProxyHandler implements Runnable {
 
         if (leased()) return;
 
-        HttpHeaders headers = parseHttpHeaders(request.toString());
+        String rawHeaders = request.toString();
+        HttpHeaders headers = parseHttpHeaders(rawHeaders);
 
         HostNormalizer.HostAndPort hostAndPort;
 
@@ -368,7 +360,7 @@ public class ProxyHandler implements Runnable {
 
         if (httpAnomalyDetector != null && httpAnomalyDetector.isEnabled()) {
             httpAnomalyDetector.recordRequest(clientIp, method, hostAndPort.host(), upstream.getPort(),
-                    ProxyHandlerHelper.extractHttpPath(target), headers.rawHeaders, bodyForAnalyzer);
+                    ProxyHandlerHelper.extractHttpPath(target), rawHeaders, bodyForAnalyzer);
         }
 
         try (Socket remote = new Socket()) {
@@ -384,8 +376,13 @@ public class ProxyHandler implements Runnable {
             InputStream remoteIn = remote.getInputStream();
             String path = ProxyHandlerHelper.extractHttpPath(target);
 
-            remoteOut.write((method + " " + path + " HTTP/1.1\r\n" + headers.rawHeaders)
-                    .getBytes(StandardCharsets.ISO_8859_1));
+            // rawHeaders already contains the request line ("GET /... HTTP/1.1\r\n..."),
+            // so cut it off: upstream must receive the request line exactly once,
+            // built here from method + path, followed by the plain headers.
+            int firstLineEnd = rawHeaders.indexOf("\r\n");
+            String headersOnly = firstLineEnd >= 0 ? rawHeaders.substring(firstLineEnd + 2) : "";
+
+            remoteOut.write((method + " " + path + " HTTP/1.1\r\n" + headersOnly).getBytes(StandardCharsets.ISO_8859_1));
 
             if (smallBody != null && smallBody.length > 0) {
                 remoteOut.write(smallBody);
@@ -409,6 +406,7 @@ public class ProxyHandler implements Runnable {
             }
         }
     }
+
 
     private HostNormalizer.HostAndPort parseHostFromHeader(String hostHeader) {
         if (hostHeader == null || hostHeader.isEmpty()) return null;

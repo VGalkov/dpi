@@ -28,17 +28,13 @@ public final class WorkerPool {
     private static final String REJECTION_POLICY =
             readRejectionPolicy("worker-pool.rejection-policy", "CALLER_RUNS");
 
-    private static final ArrayBlockingQueue<Runnable> TASK_QUEUE =
-            new ArrayBlockingQueue<>(QUEUE_SIZE);
+    private static final ArrayBlockingQueue<Runnable> TASK_QUEUE = new ArrayBlockingQueue<>(QUEUE_SIZE);
 
-    private static final LongAdder REJECTED_TASK_COUNTER =
-            new LongAdder();
+    private static final LongAdder REJECTED_TASK_COUNTER = new LongAdder();
 
-    private static final AtomicBoolean SHUTDOWN_STARTED =
-            new AtomicBoolean();
+    private static final AtomicBoolean SHUTDOWN_STARTED = new AtomicBoolean();
 
-    private static final ThreadPoolExecutor POOL =
-            createPool();
+    private static final ThreadPoolExecutor POOL = createPool();
 
     private WorkerPool() {
     }

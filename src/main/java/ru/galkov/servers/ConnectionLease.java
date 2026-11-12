@@ -12,8 +12,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * [s0506777@yandex.ru](mailto:s0506777@yandex.ru) Galkov V.A.
  */
-public final class ConnectionLease
-        implements AutoCloseable {
+public final class ConnectionLease implements AutoCloseable {
 
     private final Socket socket;
     private final String clientIp;
@@ -21,9 +20,7 @@ public final class ConnectionLease
     private final AtomicInteger clientCounter;
     private final Semaphore connectionSlots;
 
-    private final AtomicBoolean started =
-            new AtomicBoolean();
-
+    private final AtomicBoolean started = new AtomicBoolean();
     private final AtomicBoolean released = new AtomicBoolean();
 
     private ConnectionLease(
