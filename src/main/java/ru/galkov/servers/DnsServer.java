@@ -399,11 +399,12 @@ public class DnsServer {
             return null;
         }
 
-        if (DnsServerHelper.checkQueryBlacklist(query, snapshot).isPresent()) return null;
+        if (DnsServerHelper.checkQueryBlacklist(query, snapshot, clientIp).isPresent()) return null;
+
 
         Message response = forwardToResolver(query, clientIp, qname);
         if (response == null) return null;
-        if (DnsServerHelper.checkResponseBlacklist(response, qname, blacklist) != null) return null;
+        if (DnsServerHelper.checkResponseBlacklist(response, qname, blacklist, clientIp) != null) return null;
 
         if (dnsAnomalyDetector != null && dnsAnomalyDetector.isEnabled()) {
             int queryType = query.getQuestion().getType();

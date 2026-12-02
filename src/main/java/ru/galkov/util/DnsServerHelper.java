@@ -65,32 +65,42 @@ public final class DnsServerHelper {
         return ipv6.toString();
     }
 
-    public static Optional<String> checkQueryBlacklist(Message query, BlacklistSnapshot snapshot) {
+    public static Optional<String> checkQueryBlacklist(Message query, BlacklistSnapshot snapshot, String clientIp) {
         if (query == null || snapshot == null) return Optional.empty();
         Record question = query.getQuestion();
         if (question == null || question.getName() == null) return Optional.empty();
         String qname = question.getName().toString();
 
-        if (snapshot.checkDomain(qname).isBlocked())
-            return Optional.of(LocaleUtil.getString("dns_helper_blocked_domain", qname));
+        if (snapshot.checkDomain(qname).isBlocked()) {
+            String reason = LocaleUtil.getString("dns_helper_blocked_domain", qname);
+            logger.warn("[DNS-BLACKLIST] BLOCKED: domain={}, reason={}, client={}", qname, reason, clientIp);
+            return Optional.of(reason);
+        }
 
         String ipv4 = extractIpv4FromPtrQuery(qname);
-        if (ipv4 != null && snapshot.checkIp(ipv4).isBlocked())
-            return Optional.of(LocaleUtil.getString("dns_helper_blocked_ipv4", ipv4));
+        if (ipv4 != null && snapshot.checkIp(ipv4).isBlocked()) {
+            String reason = LocaleUtil.getString("dns_helper_blocked_ipv4", ipv4);
+            logger.warn("[DNS-BLACKLIST] BLOCKED: domain={}, reason={}, client={}", qname, reason, clientIp);
+            return Optional.of(reason);
+        }
 
         String ipv6 = extractIpv6FromPtrQuery(qname);
-        if (ipv6 != null && snapshot.checkIp(ipv6).isBlocked())
-            return Optional.of(LocaleUtil.getString("dns_helper_blocked_ipv6", ipv6));
+        if (ipv6 != null && snapshot.checkIp(ipv6).isBlocked()) {
+            String reason = LocaleUtil.getString("dns_helper_blocked_ipv6", ipv6);
+            logger.warn("[DNS-BLACKLIST] BLOCKED: domain={}, reason={}, client={}", qname, reason, clientIp);
+            return Optional.of(reason);
+        }
 
         return Optional.empty();
     }
 
-    public static String checkResponseBlacklist(Message response, String requestedDomain, BlacklistLoader blacklist) {
+
+    public static String checkResponseBlacklist(Message response, String requestedDomain, BlacklistLoader blacklist, String clientIp) {
         if (response == null || blacklist == null) return null;
         BlacklistSnapshot snapshot = blacklist.snapshot();
         if (snapshot == null) return null;
 
-        logger.debug("[DNS-BLACKLIST] Checking response for domain: {}", requestedDomain);
+        logger.debug("[DNS-BLACKLIST] Checking response for domain: {} (client={})", requestedDomain, clientIp);
 
         int[] sections = {Section.ANSWER, Section.AUTHORITY, Section.ADDITIONAL};
 
@@ -101,16 +111,17 @@ public final class DnsServerHelper {
             for (Record record : records) {
                 String reason = checkRecordBlacklist(record, section, requestedDomain, snapshot);
                 if (reason != null) {
-                    logger.warn("[DNS-BLACKLIST] BLOCKED: domain={}, reason={}, section={}",
-                            requestedDomain, reason, Section.string(section));
+                    logger.warn("[DNS-BLACKLIST] BLOCKED: domain={}, reason={}, section={}, client={}",
+                            requestedDomain, reason, Section.string(section), clientIp);
                     return reason;
                 }
             }
         }
 
-        logger.debug("[DNS-BLACKLIST] ALLOWED: domain={} (no matches in blacklist)", requestedDomain);
+        logger.debug("[DNS-BLACKLIST] ALLOWED: domain={} (no matches in blacklist, client={})", requestedDomain, clientIp);
         return null;
     }
+
 
     private static String checkRecordBlacklist(
             Record record,
