@@ -369,8 +369,26 @@ public final class RknAutoDownloader {
 
         boolean result = getRequiredBoolean(document, "result");
         String resultComment = getOptionalText(document, "resultComment");
-        int resultCode = getRequiredInt(document, "resultCode");
+
         String registerZipArchive = getOptionalText(document, "registerZipArchive");
+
+        // resultCode по документации обязателен только при ошибке; при успехе может отсутствовать
+        String resultCodeText = getOptionalText(document, "resultCode");
+        int resultCode;
+        if (isBlank(resultCodeText)) {
+            if (!result) {
+                throw new IOException("resultCode is absent and result=false (" +
+                        safe(resultComment) + ")");
+            }
+            resultCode = 1; // есть result=true — считаем успешным ответом
+        } else {
+            try {
+                resultCode = Integer.parseInt(resultCodeText.trim());
+            } catch (NumberFormatException e) {
+                throw new IOException("Invalid integer: resultCode=" + resultCodeText, e);
+            }
+        }
+
         String dumpFormatVersion = getOptionalText(document, "dumpFormatVersion");
         String operatorName = getOptionalText(document, "operatorName");
         String inn = getOptionalText(document, "inn");
@@ -518,12 +536,12 @@ public final class RknAutoDownloader {
         return text != null ? text.trim() : null;
     }
 
+
     private static boolean getRequiredBoolean(Document document, String localName) throws IOException {
         String value = getRequiredText(document, localName);
-        if (!"true".equalsIgnoreCase(value) && !"false".equalsIgnoreCase(value))
-            throw new IOException("Invalid boolean: " + localName + "=" + value);
-
-        return Boolean.parseBoolean(value);
+        if ("true".equalsIgnoreCase(value) || "1".equals(value.trim())) return true;
+        if ("false".equalsIgnoreCase(value) || "0".equals(value.trim())) return false;
+        throw new IOException("Invalid boolean: " + localName + "=" + value);
     }
 
     private static int getRequiredInt(Document document, String localName) throws IOException {
